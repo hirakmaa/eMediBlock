@@ -50,5 +50,6 @@ preferred-citation:
     - family-names: Singh
       given-names: "Sunil Kumar"
   year: 2026
-  journal: "Scientific Reports"    doi: "10.1038/s41598-026-78387-4"
+  journal: "Scientific Reports"
+  doi: "10.1038/s41598-026-78387-4"
   
