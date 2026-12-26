@@ -1,6 +1,6 @@
 {
   "title": "eMediBlock: a secure service-oriented framework for electronic health record management using blockchain",
-  "description": "Smart contracts, benchmarks, eleven-attack suite and offline experiment code accompanying the eMediBlock manuscript. Includes epoch-fenced consent, accountable break-glass access, batched Merkle anchoring, consent-gated erasure-coded recovery, HL7 FHIR canonical-form integrity, and congestion-aware transaction scheduling.",
+  "description": "Smart contracts, gas benchmarks and an attack suite for the eMediBlock framework: epoch-fenced consent, accountable break-glass access, batched Merkle anchoring and consent-gated recovery authorisation. The numbers in the paper did not come from this code: it is a separate implementation, corrected after publication, and several of its measured results differ. The offline experiments of the paper are not included.",
   "license": "MIT",
   "upload_type": "software",
   "access_right": "open",
@@ -10,6 +10,9 @@
     { "name": "Saha, Sajal", "affiliation": "Adamas University, Kolkata, India" },
     { "name": "Mazumdar, Hirak", "affiliation": "Adamas University, Kolkata, India" },
     { "name": "Singh, Sunil Kumar", "affiliation": "Manipal Institute of Technology Bengaluru, India" }
+  ],
+  "related_identifiers": [
+    { "identifier": "10.1038/s41598-026-78387-4", "relation": "references", "resource_type": "publication-article" }
   ],
   "keywords": [
     "blockchain", "electronic health records", "smart contracts",
