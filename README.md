@@ -1,5 +1,7 @@
 # eMediBlock
 
+**Archived release:** <https://doi.org/10.5281/zenodo.25666488>
+
 Smart contracts, gas benchmarks and an attack suite for the framework described in:
 
 > **A Secure Service-Oriented Framework for Electronic Health Record Management Using Blockchain**
