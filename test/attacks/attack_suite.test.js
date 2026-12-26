@@ -64,7 +64,8 @@ async function deploySuite() {
 
 async function grant(consent, patient, to, type) {
   const e = await consent.currentEpoch(patient.address);
-  await consent.connect(patient).grantConsent(to.address, type, e);
+  const r = await consent.revocationsOf(patient.address, to.address, type);
+  await consent.connect(patient).grantConsent(to.address, type, e, r);
 }
 
 describe("eMediBlock attack suite (Section 4.2)", function () {
@@ -115,9 +116,33 @@ describe("eMediBlock attack suite (Section 4.2)", function () {
     // is the property that makes the design correct under adversarial
     // transaction ordering.
     await expect(
-      consent.connect(patient).grantConsent(drA.address, TYPE_NOTE, e)
+      consent.connect(patient).grantConsent(drA.address, TYPE_NOTE, e, 0)
     ).to.be.revertedWith("CONSENT: stale epoch");
   });
+
+  // ==========================================================================
+  it("A4b  a grant signed before a single withdrawal cannot land after it",
+    async function () {
+      const { patient, drA, drB, consent } = await deploySuite();
+
+      await grant(consent, patient, drA, TYPE_NOTE);
+      await grant(consent, patient, drB, TYPE_NOTE);
+
+      // The patient signs a second grant to drA, then withdraws the first one.
+      const e = await consent.currentEpoch(patient.address);
+      const r = await consent.revocationsOf(patient.address, drA.address, TYPE_NOTE);
+      await consent.connect(patient).revokeConsent(drA.address, TYPE_NOTE);
+
+      await expect(
+        consent.connect(patient).grantConsent(drA.address, TYPE_NOTE, e, r)
+      ).to.be.revertedWith("CONSENT: grant was withdrawn");
+      expect(await consent.canRead(patient.address, drA.address, TYPE_NOTE)).to.equal(false);
+
+      // Other grants survive, and a grant signed afterwards works.
+      expect(await consent.canRead(patient.address, drB.address, TYPE_NOTE)).to.equal(true);
+      await grant(consent, patient, drA, TYPE_NOTE);
+      expect(await consent.canRead(patient.address, drA.address, TYPE_NOTE)).to.equal(true);
+    });
 
   // ==========================================================================
   it("A5  no ordering of a multi-party withdrawal leaves a readable window",
@@ -141,7 +166,7 @@ describe("eMediBlock attack suite (Section 4.2)", function () {
     const { drA, drB, consent } = await deploySuite();
     const e = await consent.currentEpoch(drA.address);
     await expect(
-      consent.connect(drA).grantConsent(drB.address, TYPE_NOTE, e)
+      consent.connect(drA).grantConsent(drB.address, TYPE_NOTE, e, 0)
     ).to.be.revertedWith("CONSENT: caller is not a patient");
   });
 
@@ -150,7 +175,7 @@ describe("eMediBlock attack suite (Section 4.2)", function () {
     const { outsider, drA, consent } = await deploySuite();
     const e = await consent.currentEpoch(outsider.address);
     await expect(
-      consent.connect(outsider).grantConsent(drA.address, TYPE_NOTE, e)
+      consent.connect(outsider).grantConsent(drA.address, TYPE_NOTE, e, 0)
     ).to.be.revertedWith("CONSENT: caller is not a patient");
   });
 

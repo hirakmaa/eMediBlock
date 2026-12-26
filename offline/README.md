@@ -9,10 +9,11 @@ and validation, and the transaction scheduler.
 **These files do not exist yet.** This directory currently holds the
 specification for them, not the code. The contracts, benchmarks and attack suite
 in this repository are complete; the offline experiments are not, and the
-manuscript's Section 4.2 and 4.3 numbers depend on them.
+manuscript's Section 4.2 and 4.3 numbers depend on them. Release 1.0.0 was made
+without them.
 
 Either port your existing scripts in under these names, or write them to the
-specification below. Do not tag a release until this notice is gone.
+specification below.
 
 ## What each file must do
 

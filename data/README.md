@@ -5,7 +5,7 @@ The experimental input for Section 4.1.
 ## Source
 
 The healthcare dataset is publicly available and fully de-identified, published
-by Imran MD (2024) — Reference **[27]** of the manuscript:
+by Imran MD (2024) — Reference **[34]** of the manuscript:
 
 <https://github.com/imranbdcse/healthcaredatasets/blob/DataScience/healthcare_dataset.csv>
 

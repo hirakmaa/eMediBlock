@@ -27,6 +27,12 @@ import "./EMediBlockRegistry.sol";
  *            makes the mechanism correct under adversarial transaction
  *            ordering, which is the claim Section 4.2 enumerates.
  *
+ *         `revokeConsent` withdraws one grant and leaves the epoch alone, so
+ *         that the patient's other grants survive. It advances a counter kept
+ *         for that one grant instead, and `grantConsent` checks the counter in
+ *         the same way as the epoch. A pending grant therefore cannot undo a
+ *         single withdrawal either.
+ *
  *         `canRead` is O(1): one storage read of the grant stamp and one of
  *         the patient epoch, regardless of how many grants the patient has
  *         issued. The conventional list-scan design is reproduced for
@@ -58,6 +64,10 @@ contract EMediBlockConsent {
 
     /// @dev key = keccak256(patient, grantee, recordType) => epoch stamp
     mapping(bytes32 => uint64) private _grantEpoch;
+
+    /// @dev Same key => how often this grant has been withdrawn on its own.
+    ///      Read when granting, never by `canRead`.
+    mapping(bytes32 => uint64) private _revocations;
 
     // ============================================================
     // Events
@@ -138,15 +148,19 @@ contract EMediBlockConsent {
      *         patient's epoch has moved on since this transaction was signed,
      *         the call reverts rather than taking effect. Callers read the
      *         value from `currentEpoch(patient)` immediately before signing.
+     * @param  expectedRevocations The same check for this one grant, read from
+     *         `revocationsOf(patient, grantee, recordType)`.
      *
      * Preconditions: caller is a registered patient; grantee is registered and
-     * is not the patient; expectedEpoch equals the patient's current epoch.
+     * is not the patient; expectedEpoch equals the patient's current epoch;
+     * expectedRevocations equals the current count for this grant.
      * Effect: records a grant stamped with that epoch.
      */
     function grantConsent(
         address grantee,
         bytes32 recordType,
-        uint64 expectedEpoch
+        uint64 expectedEpoch,
+        uint64 expectedRevocations
     )
         external
         onlyPatient
@@ -162,7 +176,10 @@ contract EMediBlockConsent {
         uint64 epochNow = _currentEpoch(msg.sender);
         require(expectedEpoch == epochNow, "CONSENT: stale epoch");
 
-        _grantEpoch[_key(msg.sender, grantee, recordType)] = epochNow;
+        bytes32 k = _key(msg.sender, grantee, recordType);
+        require(expectedRevocations == _revocations[k], "CONSENT: grant was withdrawn");
+
+        _grantEpoch[k] = epochNow;
 
         emit ConsentGranted(msg.sender, grantee, recordType, epochNow, block.timestamp);
     }
@@ -184,6 +201,7 @@ contract EMediBlockConsent {
         require(stamp != 0, "CONSENT: no such grant");
 
         delete _grantEpoch[k];
+        _revocations[k] += 1;
 
         emit ConsentRevoked(msg.sender, grantee, recordType, stamp, block.timestamp);
     }
@@ -211,6 +229,18 @@ contract EMediBlockConsent {
 
     function currentEpoch(address patient) external view returns (uint64) {
         return _currentEpoch(patient);
+    }
+
+    function revocationsOf(
+        address patient,
+        address grantee,
+        bytes32 recordType
+    )
+        external
+        view
+        returns (uint64)
+    {
+        return _revocations[_key(patient, grantee, recordType)];
     }
 
     /**

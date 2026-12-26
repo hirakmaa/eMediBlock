@@ -1,5 +1,8 @@
 # figures/
 
+**`make_figures.py` is not included in release 1.0.0.** What follows is its
+specification.
+
 `make_figures.py` regenerates Figures 4–9 from `results/` — nothing here is
 drawn by hand, so a change to a measurement changes the figure.
 

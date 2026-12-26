@@ -1,36 +1,41 @@
 # eMediBlock
 
-Smart contracts, benchmarks, attack suite and offline experiment code for:
+Smart contracts, gas benchmarks and an attack suite for the framework described in:
 
 > **A Secure Service-Oriented Framework for Electronic Health Record Management Using Blockchain**
 > Kaveri Banerjee, Soumyadip Chowdhury, Sajal Saha, Hirak Mazumdar, Sunil Kumar Singh
+> *Scientific Reports* (2026), <https://doi.org/10.1038/s41598-026-78387-4>
 
-This repository is the reproducibility artifact for the paper. Everything a
-reader needs in order to check a claim made in the manuscript is here, and the
-map from claim to file to command is in [`docs/MANUSCRIPT_MAP.md`](docs/MANUSCRIPT_MAP.md).
+[`docs/MANUSCRIPT_MAP.md`](docs/MANUSCRIPT_MAP.md) maps the claims of the paper to
+the files meant to check them. Not all of those files exist yet.
 
 > **Dataset, not code.** The healthcare dataset used in Section 4.1 lives in a
-> separate repository — Reference [27] of the paper,
+> separate repository — Reference [34] of the paper,
 > [imranbdcse/healthcaredatasets](https://github.com/imranbdcse/healthcaredatasets/blob/DataScience/healthcare_dataset.csv).
-> It contains no code. `data/download_dataset.py` fetches it and reproduces the
-> 20-record selection.
+> It contains no code. `data/download_dataset.py` fetches it and selects 20
+> records by a rule stated in the script.
 
 ---
 
 ## Status — read this before citing any number
 
-| | |
-|---|---|
-| Contracts | Written for Solidity 0.8.20, as stated in Section 3 of the paper. |
-| Benchmarks | Written. **Must be run locally to produce `results/results.json`.** |
-| Attack suite | Written. Run with `npm test`. |
+**The numbers in the paper did not come from this code.** The paper was published
+on 20 November 2026. This repository is a separate implementation, and its
+contracts were corrected after that date. The code that produced the published
+numbers is not included here.
 
-**The numbers currently printed in Sections 4.1 and 4.3 of the manuscript were
-produced by an earlier implementation.** After running `npm run bench`, compare
-what `results/results.json` says against what the paper says. Where the two
-disagree, the measured value is correct and the paper must be corrected. Every
-benchmark file repeats this warning at the top, because it is the one way this
-repository could quietly mislead someone.
+- **Gas and contract size:** `npm run bench` measures this code. Several of its
+  results differ from the paper, and the cause has not been established.
+- **Offline experiments and figures:** not included. `offline/README.md` holds only
+  a specification, so the enumeration, recovery, FHIR and scheduler results of the
+  paper cannot be reproduced from this repository.
+- **Attack suite:** run it with `npm test`.
+
+| Corrected after publication | Effect |
+|---|---|
+| `EMediBlockConsent.sol` | A grant still pending when the patient calls `revokeConsent` can no longer land afterwards and restore access |
+| `EMediBlockEmergency.sol`, `MedicalHealthRecord.sol` | Emergency reads work, and are limited to the patient the access was opened for |
+| `bench/gas_access.js` | The list scan is measured in its worst case |
 
 ---
 
@@ -46,14 +51,11 @@ npm run compile             # solc 0.8.20
 npm test                    # the attack suite — Section 4.2
 npm run bench               # gas and size measurements — Sections 4.1, 4.3
 
-python3 -m pip install -r offline/requirements.txt
-python3 data/download_dataset.py
-npm run offline             # enumeration, recovery, FHIR, scheduler
-npm run figures             # regenerate every figure from the raw output
+python3 data/download_dataset.py    # optional: the 20-record selection
 ```
 
-`npm run all` does the lot in order. To measure against a public test network
-instead of the local chain, copy `.env.example` to `.env`, fill in an Infura
+`npm run all` runs the tests and the benchmarks. To measure against a public test
+network instead of the local chain, copy `.env.example` to `.env`, fill in an Infura
 endpoint and a funded Sepolia test key, then `npm run bench:sepolia`.
 
 ---
@@ -64,12 +66,12 @@ The paper's contributions C1–C6 map onto files as follows.
 
 | | Contribution | Implemented in | Verified by |
 |---|---|---|---|
-| **C1** | Consent withdrawal takes effect at once | `contracts/EMediBlockConsent.sol` | `test/attacks` A3–A5, `offline/src/consent_enumerate.py` |
-| **C2** | Accountable emergency access | `contracts/EMediBlockEmergency.sol` | `test/attacks` A9–A11, `offline/src/emergency_enumerate.py` |
+| **C1** | Consent withdrawal takes effect at once | `contracts/EMediBlockConsent.sol` | `test/attacks` A3–A5 |
+| **C2** | Accountable emergency access | `contracts/EMediBlockEmergency.sol` | `test/attacks` A9–A11 |
 | **C3** | Batched Merkle anchoring | `contracts/EMediBlockAnchor.sol` | `bench/gas_anchor_batch.js` |
-| **C4** | Consent-gated erasure-coded recovery | `contracts/EMediBlockRecovery.sol` | `offline/src/erasure_recovery.py` |
-| **C5** | Integrity over canonical HL7 FHIR | `offline/src/fhir_convert.py` | `offline/src/fhir_validate.py` |
-| **C6** | Congestion-aware scheduling | `offline/src/scheduler_sim.py` | same |
+| **C4** | Consent-gated erasure-coded recovery | `contracts/EMediBlockRecovery.sol` | not included |
+| **C5** | Integrity over canonical HL7 FHIR | not included | not included |
+| **C6** | Congestion-aware scheduling | not included | not included |
 
 The **coarse-grained** contribution — the service decomposition and the single
 consent policy every service is invoked through — is visible in the dependency
@@ -127,9 +129,13 @@ stamp still matches. Two things follow:
   every outstanding grant at once, so there is no intermediate state in which one
   doctor is revoked and another is not — nothing for an attacker who controls
   block ordering to interleave a read into.
-- `grantConsent(grantee, recordType, expectedEpoch)` reverts on a stale epoch. A
-  grant transaction still sitting in the mempool when the epoch advances cannot
-  land afterwards against the patient's revised intention.
+- `grantConsent(grantee, recordType, expectedEpoch, expectedRevocations)` reverts
+  on a stale epoch. A grant transaction still sitting in the mempool when the
+  epoch advances cannot land afterwards against the patient's revised intention.
+
+`revokeConsent()` withdraws a single grant without moving the epoch. It advances a
+counter for that grant, which `grantConsent` checks through `expectedRevocations`,
+so a pending grant cannot undo a single withdrawal either (attack **A4b**).
 
 Attack **A4** in the suite is exactly this: sign a grant, revoke before it is
 mined, then try to land the grant. It must revert.
@@ -144,13 +150,13 @@ permission check scans a list, so its cost grows with the number of grants.
 
 ```
 contracts/     Solidity sources (above)
-test/          attack suite (Section 4.2) and unit tests
+test/          attack suite (Section 4.2)
 bench/         gas and size measurement; writes results/
-offline/       enumeration, recovery, FHIR and scheduler experiments
+offline/       specification of the offline experiments; no code yet
 data/          dataset fetch and the 20-record selection
-results/       measured output — the evidence for the paper's numbers
-figures/       figure generation from raw output
-docs/          MANUSCRIPT_MAP.md and REPRODUCE.md
+results/       output of `npm run bench`; empty until you run it
+figures/       notes on the figures; no code yet
+docs/          MANUSCRIPT_MAP.md
 ```
 
 ---
@@ -158,7 +164,7 @@ docs/          MANUSCRIPT_MAP.md and REPRODUCE.md
 ## Requirements
 
 - Node.js ≥ 18 and npm
-- Python ≥ 3.10 (`offline/requirements.txt`)
+- Python ≥ 3.10, only for `data/download_dataset.py`
 - No account, key or paid service is needed for the local benchmarks. Sepolia
   runs need an RPC endpoint and a funded test key; the test currency has no
   value.

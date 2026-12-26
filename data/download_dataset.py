@@ -6,7 +6,7 @@ Fetches the healthcare dataset used in Section 4.1 and reproduces the 20-record
 selection, so that the experimental input is obtained the same way every time
 rather than being carried around as an undocumented copy.
 
-Source (Reference [27] of the manuscript):
+Source (Reference [34] of the manuscript):
     https://github.com/imranbdcse/healthcaredatasets/blob/DataScience/healthcare_dataset.csv
 
 The dataset is publicly available and fully de-identified; no additional
@@ -132,7 +132,7 @@ def select() -> None:
 
     manifest = {
         "source_url": RAW_URL,
-        "reference": "[27] Imran MD (2024) Healthcare dataset. GitHub repository.",
+        "reference": "[34] Imran MD (2024) Healthcare dataset. GitHub repository.",
         "selection_rule": SELECTION_RULE,
         "n_records": len(chosen),
         "rows_scanned": scanned,

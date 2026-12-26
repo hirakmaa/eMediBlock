@@ -68,7 +68,7 @@ async function main() {
   // reader's grant sits. At every list length we measure both ends: the oldest
   // grant (best case) and the newest (worst case, the whole list is walked).
   const epoch = await consent.currentEpoch(patient.address);
-  await consent.connect(patient).grantConsent(reader.address, RECORD_TYPE, epoch);
+  await consent.connect(patient).grantConsent(reader.address, RECORD_TYPE, epoch, 0);
   await baseline.connect(patient).grantConsent(reader.address, RECORD_TYPE);
 
   // The probe's first call writes a fresh storage slot and costs about 20,000
@@ -89,7 +89,7 @@ async function main() {
       );
       await registry.register(dummy, ROLE.Doctor, hospital.address);
       const e = await consent.currentEpoch(patient.address);
-      await consent.connect(patient).grantConsent(dummy, RECORD_TYPE, e);
+      await consent.connect(patient).grantConsent(dummy, RECORD_TYPE, e, 0);
       await baseline.connect(patient).grantConsent(dummy, RECORD_TYPE);
       newest = dummy;
     }

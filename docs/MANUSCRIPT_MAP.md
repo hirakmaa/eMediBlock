@@ -4,6 +4,10 @@ Every quantitative claim in the paper, the file that produces it, and the
 command that regenerates it. This is the document to hand a reviewer who asks
 "where does that number come from?"
 
+> **The numbers in the paper did not come from this code.** The files listed under
+> `offline/src/` and `figures/` are not in this repository. See the status section
+> of the [README](../README.md).
+
 > **Read the Status column honestly.** Figures marked ⚠️ come from an earlier
 > implementation and have not yet been reproduced by the code in this
 > repository. Run the command, then either confirm the paper's number or change
